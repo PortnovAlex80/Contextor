@@ -71,6 +71,7 @@ def _execute(cfg: RunConfig):
     from src.app.outputs.combinator import combine_yaml
     from src.app.discovery.path_indexer import make_level1_payload
     from src.app.signatures.extractor import build_level2_payload
+    from src.app.summarization.summarizer import build_level3_payload
 
     print(f"[debug] cwd = {Path.cwd().resolve()}")
     print(f"[debug] levels = {cfg.levels}, density = {cfg.density}")
@@ -93,7 +94,6 @@ def _execute(cfg: RunConfig):
         print(f"[green]L1 готово:[/green] {payload['count']} файлов")
         outputs.append(Path(level1_path).resolve())
 
-    # ---- L2/L3: пока заглушки в JSON или YAML — давай тоже в YAML для единообразия ----
     # L2 — РЕАЛЬНЫЙ
     if need_l2:
         level2_path = "outputs/level2_signatures.yaml"
@@ -104,25 +104,26 @@ def _execute(cfg: RunConfig):
     else:
         payload_l2 = None
 
+    # L3 — РЕАЛЬНЫЙ
     if need_l3:
-        p = "outputs/level3_summaries.yaml"
-        write_yaml(p, {"note": f"L3: сжатие (density={cfg.density}) (заглушка)", "generated_at": payload["generated_at"]})
-        outputs.append(Path(p).resolve())
+        level3_path = "outputs/level3_summaries.yaml"
+        payload_l3 = build_level3_payload(cfg.project_root, cfg.language, cfg.density)
+        write_yaml(level3_path, payload_l3)
+        print(f"[green]L3 готово:[/green] {payload_l3['count']} элементов")
+        outputs.append(Path(level3_path).resolve())
 
-    # ---- Комбинации: YAML ----
+    # Комбинации (YAML)
     if 4 in cfg.levels:
         t = "outputs/combo_1_2.yaml"
-        combine_yaml(
-            ["outputs/level1_paths.yaml", "outputs/level2_signatures.yaml"],
-            t
-        )
+        combine_yaml(["outputs/level1_paths.yaml", "outputs/level2_signatures.yaml"], t)
         outputs.append(Path(t).resolve())
     if 5 in cfg.levels:
         t = "outputs/combo_1_2_3.yaml"
-        combine_yaml(
-            ["outputs/level1_paths.yaml", "outputs/level2_signatures.yaml", "outputs/level3_summaries.yaml"],
-            t
-        )
+        combine_yaml([
+            "outputs/level1_paths.yaml",
+            "outputs/level2_signatures.yaml",
+            "outputs/level3_summaries.yaml"
+        ], t)
         outputs.append(Path(t).resolve())
 
     if outputs:

@@ -4,3 +4,5 @@ rich
 watchdog
 pydantic
 PyYAML
+requests
+python-dotenv

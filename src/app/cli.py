@@ -70,6 +70,7 @@ def _execute(cfg: RunConfig):
     from src.app.outputs.writers import write_dummy, write_yaml
     from src.app.outputs.combinator import combine_yaml
     from src.app.discovery.path_indexer import make_level1_payload
+    from src.app.signatures.extractor import build_level2_payload
 
     print(f"[debug] cwd = {Path.cwd().resolve()}")
     print(f"[debug] levels = {cfg.levels}, density = {cfg.density}")
@@ -93,10 +94,15 @@ def _execute(cfg: RunConfig):
         outputs.append(Path(level1_path).resolve())
 
     # ---- L2/L3: пока заглушки в JSON или YAML — давай тоже в YAML для единообразия ----
+    # L2 — РЕАЛЬНЫЙ
     if need_l2:
-        p = "outputs/level2_signatures.yaml"
-        write_yaml(p, {"note": "L2: сигнатуры (заглушка)", "generated_at": payload["generated_at"]})
-        outputs.append(Path(p).resolve())
+        level2_path = "outputs/level2_signatures.yaml"
+        payload_l2 = build_level2_payload(cfg.project_root, cfg.language)
+        write_yaml(level2_path, payload_l2)
+        print(f"[green]L2 готово:[/green] {payload_l2['count']} файлов")
+        outputs.append(Path(level2_path).resolve())
+    else:
+        payload_l2 = None
 
     if need_l3:
         p = "outputs/level3_summaries.yaml"

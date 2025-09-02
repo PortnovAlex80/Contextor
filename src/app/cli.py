@@ -113,7 +113,11 @@ def wizard():
         raise typer.Exit(1)
 
     lvls = _pick_levels()
-    density = Prompt.ask("Профиль L3 (compact|balanced|detailed, Enter — пропустить)", default="").strip() or None
+
+    density = Prompt.ask(
+        "Профиль L3 (compact|balanced|detailed, Enter — пропустить)",
+        default="balanced"
+    ).strip() or None
 
     print("\n[bold]Подтверждение[/bold]")
     print(f"  Язык: [cyan]{language}[/cyan]")

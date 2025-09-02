@@ -1,0 +1,5 @@
+# Updated dependencies
+typer[all]
+rich
+watchdog
+pydantic

@@ -66,35 +66,66 @@ def run(
     _execute(cfg)
 
 def _execute(cfg: RunConfig):
-    """
-    Оркестрация стадий согласно выбранным уровням.
-    Пока это заглушки: создаём пустые файлы-артефакты.
-    """
-    from src.app.outputs.writers import write_dummy
-    from src.app.outputs.combinator import combine_dummy
+    from pathlib import Path
+    from src.app.outputs.writers import write_dummy, write_yaml
+    from src.app.outputs.combinator import combine_yaml
+    from src.app.discovery.path_indexer import make_level1_payload
 
+    print(f"[debug] cwd = {Path.cwd().resolve()}")
+    print(f"[debug] levels = {cfg.levels}, density = {cfg.density}")
 
     need_l1 = 1 in cfg.levels or 4 in cfg.levels or 5 in cfg.levels
     need_l2 = 2 in cfg.levels or 4 in cfg.levels or 5 in cfg.levels
     need_l3 = 3 in cfg.levels or 5 in cfg.levels
 
-    if need_l1:
-        write_dummy("outputs/level1_paths.json", note="L1: пути (заглушка)")
-    if need_l2:
-        write_dummy("outputs/level2_signatures.json", note="L2: сигнатуры (заглушка)")
-    if need_l3:
-        write_dummy("outputs/level3_summaries.json", note=f"L3: сжатие (density={cfg.density}) (заглушка)")
+    if need_l3 and not cfg.density:
+        cfg.density = "balanced"
 
+    outputs = []
+
+    # ---- L1: YAML ----
+    if need_l1:
+        level1_path = "outputs/level1_paths.yaml"
+        payload = make_level1_payload(cfg.project_root, cfg.language)
+        # убрать абсолют в заголовке? оставляю как есть; скажи — сделаем относительным к cwd
+        write_yaml(level1_path, payload)
+        print(f"[green]L1 готово:[/green] {payload['count']} файлов")
+        outputs.append(Path(level1_path).resolve())
+
+    # ---- L2/L3: пока заглушки в JSON или YAML — давай тоже в YAML для единообразия ----
+    if need_l2:
+        p = "outputs/level2_signatures.yaml"
+        write_yaml(p, {"note": "L2: сигнатуры (заглушка)", "generated_at": payload["generated_at"]})
+        outputs.append(Path(p).resolve())
+
+    if need_l3:
+        p = "outputs/level3_summaries.yaml"
+        write_yaml(p, {"note": f"L3: сжатие (density={cfg.density}) (заглушка)", "generated_at": payload["generated_at"]})
+        outputs.append(Path(p).resolve())
+
+    # ---- Комбинации: YAML ----
     if 4 in cfg.levels:
-        combine_dummy(
-            ["outputs/level1_paths.json", "outputs/level2_signatures.json"],
-            "outputs/combo_1_2.json"
+        t = "outputs/combo_1_2.yaml"
+        combine_yaml(
+            ["outputs/level1_paths.yaml", "outputs/level2_signatures.yaml"],
+            t
         )
+        outputs.append(Path(t).resolve())
     if 5 in cfg.levels:
-        combine_dummy(
-            ["outputs/level1_paths.json", "outputs/level2_signatures.json", "outputs/level3_summaries.json"],
-            "outputs/combo_1_2_3.json"
+        t = "outputs/combo_1_2_3.yaml"
+        combine_yaml(
+            ["outputs/level1_paths.yaml", "outputs/level2_signatures.yaml", "outputs/level3_summaries.yaml"],
+            t
         )
+        outputs.append(Path(t).resolve())
+
+    if outputs:
+        print("\n[bold green]Созданы файлы:[/bold green]")
+        for p in outputs:
+            print(f"  - [cyan]{p}[/cyan]")
+    else:
+        print("[yellow]Нечего создавать для выбранных уровней[/yellow]")
+
 
 @app.command("wizard")
 def wizard():
